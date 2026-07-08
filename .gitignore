@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+hasil_kombinasi_invoice.xlsx
+.DS_Store

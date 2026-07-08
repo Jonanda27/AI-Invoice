@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice Intelligence | AI Search</title>
+    <!-- Google Fonts: Outfit for modern look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        :root {
+            --bg-dark: #09090b;
+            --bg-gradient-1: #18181b;
+            --bg-gradient-2: #27272a;
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --secondary: #a855f7;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --success: #10b981;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(99, 102, 241, 0.05), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(168, 85, 247, 0.05), transparent 25%);
+        }
+
+        /* Animated Background Orbs */
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.4;
+            z-index: -1;
+            animation: float 10s infinite ease-in-out alternate;
+        }
+
+        .orb-1 {
+            width: 400px;
+            height: 400px;
+            background: var(--primary);
+            top: -100px;
+            left: -100px;
+        }
+
+        .orb-2 {
+            width: 500px;
+            height: 500px;
+            background: var(--secondary);
+            bottom: -150px;
+            right: -100px;
+            animation-delay: -5s;
+        }
+
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(50px, 50px) scale(1.1); }
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            padding: 2rem;
+            z-index: 10;
+        }
+
+        /* Glassmorphism Card */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 3rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #fff, #a5b4fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        /* Drag & Drop Area */
+        .upload-area {
+            border: 2px dashed rgba(99, 102, 241, 0.4);
+            border-radius: 16px;
+            padding: 3.5rem 2rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            background: rgba(0, 0, 0, 0.2);
+            position: relative;
+            display: block;
+        }
+
+        .upload-area:hover, .upload-area.dragover {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.05);
+            transform: translateY(-2px);
+        }
+
+        .upload-icon {
+            color: var(--primary);
+            margin-bottom: 1rem;
+            display: inline-block;
+            transition: transform 0.3s ease;
+        }
+
+        .upload-area:hover .upload-icon {
+            transform: scale(1.1) translateY(-5px);
+        }
+
+        .upload-text {
+            font-size: 1.25rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-hint {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        #file-info {
+            display: none;
+            margin-top: 1.5rem;
+            padding: 1.2rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid var(--glass-border);
+        }
+
+        .file-details {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .file-icon {
+            color: var(--success);
+            background: rgba(16, 185, 129, 0.1);
+            padding: 8px;
+            border-radius: 8px;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: none;
+            width: 100%;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            box-shadow: 0 10px 20px -10px rgba(99, 102, 241, 0.5);
+            margin-top: 2rem;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 25px -10px rgba(99, 102, 241, 0.6);
+        }
+
+        .btn-primary:disabled {
+            background: rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.3);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-export {
+            background: rgba(255, 255, 255, 0.08);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            width: auto;
+            padding: 0.8rem 1.5rem;
+            font-size: 1rem;
+        }
+
+        .btn-export:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Processing State */
+        .processing-state {
+            display: none;
+            text-align: center;
+            padding: 4rem 0;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 3px solid rgba(255, 255, 255, 0.05);
+            border-radius: 50%;
+            border-top-color: var(--primary);
+            border-right-color: var(--secondary);
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Results Area */
+        .results-area {
+            display: none;
+            animation: slideUpFade 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1.5rem;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(10px);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th, td {
+            padding: 1.25rem 1.5rem;
+            white-space: nowrap;
+        }
+
+        th {
+            font-weight: 500;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        td {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            font-size: 1rem;
+            color: #e2e8f0;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .status-badge {
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .status-found { 
+            background: rgba(16, 185, 129, 0.15); 
+            color: #34d399; 
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        
+        .status-missing { 
+            background: rgba(244, 63, 94, 0.15); 
+            color: #fb7185;
+            border: 1px solid rgba(244, 63, 94, 0.3);
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Decorative background elements -->
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+
+    <div class="container">
+        <div class="glass-card" id="main-card">
+            
+            <div class="header">
+                <h1>AI Invoice Intelligence</h1>
+                <p>Unggah file Excel Anda dan biarkan AI kami mengekstrak dan mencocokkan data invoice secara otomatis.</p>
+            </div>
+
+            <!-- Step 1: Upload File -->
+            <div id="step-1">
+                <label class="upload-area" id="drop-zone" for="file-input">
+                    <i data-lucide="file-spreadsheet" class="upload-icon" width="56" height="56"></i>
+                    <h3 class="upload-text">Klik atau Drag & Drop file Excel (.xlsx)</h3>
+                    <p class="upload-hint">Mendukung format .xlsx, .xls, dan .csv (Maks 10MB)</p>
+                    <input type="file" id="file-input" accept=".xlsx, .xls, .csv">
+                </label>
+
+                <div id="file-info">
+                    <div class="file-details">
+                        <div class="file-icon">
+                            <i data-lucide="file-check-2" width="24" height="24"></i>
+                        </div>
+                        <div>
+                            <p id="filename" style="font-weight: 500; font-size: 1.05rem;">data_invoice.xlsx</p>
+                            <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 2px;" id="filesize">2.4 MB</p>
+                        </div>
+                    </div>
+                    <i data-lucide="x" style="cursor: pointer; color: var(--text-muted); padding: 4px; transition: color 0.2s;" onclick="resetFile()" width="24" height="24" onmouseover="this.style.color='white'" onmouseout="this.style.color='var(--text-muted)'"></i>
+                </div>
+
+                <div style="margin-top: 1.5rem; text-align: left; animation: fadeIn 0.3s;">
+                    <label for="target-input" style="font-size: 0.95rem; color: var(--text-muted); margin-bottom: 0.5rem; display: block;">Target Nominal (Opsional):</label>
+                    <input type="number" id="target-input" step="0.01" placeholder="Contoh: 159651893.98 (Otomatis jika kosong)" style="width: 100%; padding: 1rem; border-radius: 12px; border: 1px solid var(--glass-border); background: rgba(0,0,0,0.2); color: white; font-family: 'Outfit', sans-serif; font-size: 1rem; outline: none; transition: border-color 0.3s;" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--glass-border)'">
+                </div>
+
+                <button class="btn btn-primary" id="btn-process" disabled onclick="startProcessing()">
+                    <i data-lucide="bot"></i> Mulai Pencarian AI
+                </button>
+            </div>
+
+            <!-- Step 2: Processing (Loading) -->
+            <div class="processing-state" id="step-2">
+                <div class="spinner"></div>
+                <div>
+                    <h2 style="font-size: 1.5rem; margin-bottom: 0.5rem; color: white;">Memproses Data Excel...</h2>
+                    <p style="color: var(--text-muted);">AI sedang membaca baris data, mengekstrak teks, dan mencocokkan pola invoice. Mohon tunggu sebentar.</p>
+                </div>
+            </div>
+
+            <!-- Step 3: Results -->
+            <div class="results-area" id="step-3">
+                <div class="results-header">
+                    <div>
+                        <h2 style="font-size: 1.8rem; margin-bottom: 0.3rem;">Hasil Analisis</h2>
+                        <p style="color: var(--text-muted); font-size: 0.95rem;">Ditemukan <strong style="color: white;">4 invoice</strong> dari data yang diproses.</p>
+                    </div>
+                    <button class="btn btn-export" onclick="exportData()">
+                        <i data-lucide="download"></i> Export Hasil (.xlsx)
+                    </button>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>No. Invoice</th>
+                                <th>Nama Klien / Perusahaan</th>
+                                <th>Tanggal Cetak</th>
+                                <th>Nominal (IDR)</th>
+                                <th>Status Pengecekan AI</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td style="font-family: monospace; font-size: 1.1rem;">INV-2023-001A</td>
+                                <td>PT Teknologi Cemerlang Nusantara</td>
+                                <td>12 Okt 2023</td>
+                                <td>15.500.000</td>
+                                <td><span class="status-badge status-found"><i data-lucide="check-circle" width="14" height="14"></i> Tervalidasi</span></td>
+                            </tr>
+                            <tr>
+                                <td style="font-family: monospace; font-size: 1.1rem;">INV-2023-042B</td>
+                                <td>CV Maju Terus Pantang Mundur</td>
+                                <td>14 Okt 2023</td>
+                                <td>4.250.000</td>
+                                <td><span class="status-badge status-found"><i data-lucide="check-circle" width="14" height="14"></i> Tervalidasi</span></td>
+                            </tr>
+                            <tr>
+                                <td style="font-family: monospace; font-size: 1.1rem;">INV-2023-088X</td>
+                                <td>Klinik Sehat Selalu Makmur</td>
+                                <td>18 Okt 2023</td>
+                                <td>8.900.000</td>
+                                <td><span class="status-badge status-missing"><i data-lucide="alert-circle" width="14" height="14"></i> Data Incomplete</span></td>
+                            </tr>
+                            <tr>
+                                <td style="font-family: monospace; font-size: 1.1rem;">INV-2023-105A</td>
+                                <td>RS Medika Utama Pusat</td>
+                                <td>22 Okt 2023</td>
+                                <td>32.000.000</td>
+                                <td><span class="status-badge status-found"><i data-lucide="check-circle" width="14" height="14"></i> Tervalidasi</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <button class="btn btn-export" style="width: 100%; margin-top: 2rem; justify-content: center; background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.2);" onclick="resetAll()">
+                    <i data-lucide="refresh-ccw"></i> Pindai Dokumen Baru
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Initialize icons
+        lucide.createIcons();
+
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const fileInfo = document.getElementById('file-info');
+        const filenameDisplay = document.getElementById('filename');
+        const filesizeDisplay = document.getElementById('filesize');
+        const btnProcess = document.getElementById('btn-process');
+        
+        const step1 = document.getElementById('step-1');
+        const step2 = document.getElementById('step-2');
+        const step3 = document.getElementById('step-3');
+
+        // Drag & Drop Handling
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.add('dragover'), false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.remove('dragover'), false);
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            let dt = e.dataTransfer;
+            let files = dt.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                handleFileSelect();
+            }
+        });
+
+        fileInput.addEventListener('change', handleFileSelect);
+
+        function handleFileSelect() {
+            if (fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                filenameDisplay.textContent = file.name;
+                
+                // Format file size
+                let size = file.size;
+                if(size < 1024 * 1024) filesizeDisplay.textContent = (size / 1024).toFixed(1) + ' KB';
+                else filesizeDisplay.textContent = (size / (1024 * 1024)).toFixed(2) + ' MB';
+                
+                dropZone.style.display = 'none';
+                fileInfo.style.display = 'flex';
+                btnProcess.disabled = false;
+            }
+        }
+
+        function resetFile() {
+            fileInput.value = '';
+            dropZone.style.display = 'block';
+            fileInfo.style.display = 'none';
+            btnProcess.disabled = true;
+        }
+
+        function startProcessing() {
+            // Hide Step 1, Show Loading Step 2
+            step1.style.display = 'none';
+            step2.style.display = 'flex';
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            
+            const targetValue = document.getElementById('target-input').value;
+            if(targetValue) {
+                formData.append('target', targetValue);
+            }
+
+            fetch('/process', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json().then(data => ({ status: response.status, body: data })))
+            .then(({ status, body }) => {
+                if (status !== 200) {
+                    throw new Error(body.error || 'Terjadi kesalahan pada server');
+                }
+
+                // Update Table
+                const tbody = document.querySelector('tbody');
+                tbody.innerHTML = '';
+                
+                body.results.forEach(item => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td style="font-family: monospace; font-size: 1.1rem;">${item.doc_no}</td>
+                        <td>Data di Baris Excel ke-${item.row}</td>
+                        <td>-</td>
+                        <td style="font-family: monospace;">${item.value_float.toLocaleString('id-ID')}</td>
+                        <td><span class="status-badge status-found"><i data-lucide="check-circle" width="14" height="14"></i> Terpilih</span></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+                document.querySelector('.results-header p').innerHTML = `Ditemukan <strong style="color: white;">${body.total_found} invoice</strong> yang pas dengan selisih total <strong>${body.diff.toLocaleString('id-ID')}</strong>.`;
+
+                step2.style.display = 'none';
+                step3.style.display = 'block';
+                lucide.createIcons();
+            })
+            .catch(error => {
+                alert('Error: ' + error.message);
+                step2.style.display = 'none';
+                step1.style.display = 'block';
+            });
+        }
+
+        function exportData() {
+            window.location.href = '/download';
+
+            const btn = document.querySelector('.results-header .btn-export');
+            const originalHTML = btn.innerHTML;
+            
+            btn.innerHTML = '<i data-lucide="check"></i> Sedang Mengunduh...';
+            btn.style.background = 'rgba(16, 185, 129, 0.2)';
+            btn.style.borderColor = '#10b981';
+            btn.style.color = '#34d399';
+            lucide.createIcons();
+
+            setTimeout(() => {
+                btn.innerHTML = originalHTML;
+                btn.style.background = '';
+                btn.style.borderColor = '';
+                btn.style.color = '';
+                lucide.createIcons();
+            }, 3000);
+        }
+
+        function resetAll() {
+            step3.style.display = 'none';
+            step1.style.display = 'block';
+            resetFile();
+        }
+    </script>
+</body>
+</html>
